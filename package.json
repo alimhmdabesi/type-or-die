@@ -1,0 +1,13 @@
+{
+  "name": "type-or-die",
+  "version": "1.0.0",
+  "description": "TYPE OR DIE — a dark military tactical typing shooter. Pure HTML5, CSS3 and vanilla JavaScript ES modules, GitHub Pages ready.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "npx serve .",
+    "dev": "python3 -m http.server 8080"
+  },
+  "keywords": ["typing-game", "game", "canvas", "javascript", "shooter", "typing"],
+  "license": "MIT"
+}

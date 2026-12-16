@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#070906">
+  <meta name="description" content="TYPE OR DIE — a dark military tactical typing shooter. Destroy approaching enemies by typing their words. Pure HTML5, CSS3 and vanilla JavaScript ES modules.">
+  <title>TYPE OR DIE — Tactical Typing Shooter</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="stylesheet" href="./css/style.css">
+  <noscript><style>#nojs{display:block}</style></noscript>
+</head>
+<body>
+
+  <div id="nojs">TYPE OR DIE requires JavaScript. Enable it and reload.</div>
+
+  <div id="stage">
+    <canvas id="game" aria-hidden="true"></canvas>
+
+    <!-- Full-stage atmosphere overlays -->
+    <div id="fx-scanlines" aria-hidden="true"></div>
+    <div id="fx-vignette" aria-hidden="true"></div>
+    <div id="fx-damage" aria-hidden="true"></div>
+
+    <!-- ===================== IN-GAME HUD ===================== -->
+    <div id="hud" class="hidden" aria-hidden="true">
+      <div class="hud-top">
+        <div class="hud-cell">
+          <span class="hud-label">INTEGRITY</span>
+          <div class="bar"><div id="health-fill" class="bar-fill"></div></div>
+        </div>
+        <div class="hud-center">
+          <div class="hud-cell">
+            <span class="hud-label">SCORE</span>
+            <span id="score" class="hud-value hud-big">0</span>
+          </div>
+          <div class="hud-cell">
+            <span class="hud-label">STREAK</span>
+            <span id="streak" class="hud-value">x1.0</span>
+          </div>
+        </div>
+        <div class="hud-cell">
+          <span class="hud-label">WAVE</span>
+          <span id="wave" class="hud-value">01</span>
+        </div>
+        <div class="hud-btns">
+          <button id="btn-mute-hud" class="icon-btn" aria-label="Toggle sound" title="Sound on/off">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor" stroke="none"/>
+              <path class="wave-a" d="M15.5 8.5a5 5 0 0 1 0 7"/>
+              <path class="wave-b" d="M18.5 5.5a9 9 0 0 1 0 13"/>
+              <line class="mute-x" x1="4" y1="4" x2="20" y2="20"/>
+            </svg>
+          </button>
+          <button id="btn-pause" class="icon-btn" aria-label="Pause" title="Pause (Esc)">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+              <rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="banner" aria-hidden="true">
+        <div id="banner-title">WAVE 1</div>
+        <div id="banner-sub">HOSTILES INBOUND</div>
+      </div>
+
+      <div class="hud-bottom">
+        <div class="hud-cell">
+          <span class="hud-label">WPM</span>
+          <span id="wpm" class="hud-value">0</span>
+        </div>
+        <div id="word-display">
+          <div id="word-hint">AWAITING TARGET — TYPE THE FIRST LETTER OF ANY WORD</div>
+          <div id="word-letters"></div>
+        </div>
+        <div class="hud-cell">
+          <span class="hud-label">ACC</span>
+          <span id="acc" class="hud-value">100%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hidden capture field for touch keyboards -->
+    <input id="mobile-input" type="text" autocomplete="off" autocapitalize="none"
+           autocorrect="off" spellcheck="false" tabindex="-1" aria-hidden="true">
+
+    <div id="toast" aria-live="polite"></div>
+
+    <!-- ===================== MENU SCREEN ===================== -->
+    <section id="screen-menu" class="screen">
+      <div class="screen-inner menu-inner">
+        <header class="logo-block">
+          <h1 class="logo"><span>TYPE</span><em>OR</em><span>DIE</span></h1>
+          <p class="tagline">TACTICAL TYPING SHOOTER — HOLD THE LINE, ONE KEYSTROKE AT A TIME</p>
+        </header>
+
+        <div class="briefing">
+          <h2>MISSION BRIEFING</h2>
+          <p>Hostiles advance on your bunker and each one carries a word.
+             Type the word to open fire — every correct keystroke fires a bullet.
+             A single typo breaks your streak. If they reach the perimeter, you lose integrity.</p>
+          <p class="controls-line">
+            <span class="kbd">A</span>–<span class="kbd">Z</span> FIRE&nbsp;&nbsp;
+            <span class="kbd">ESC</span> PAUSE&nbsp;&nbsp;
+            <span class="kbd">P</span> PAUSE (UNLESS TYPING)
+          </p>
+        </div>
+
+        <div class="diff-grid">
+          <button class="diff-btn" data-diff="recruit">
+            <span class="diff-name">RECRUIT</span>
+            <span class="diff-tag">BASIC TRAINING</span>
+            <span class="danger-bars"><i class="on"></i><i></i><i></i><i></i></span>
+            <span class="diff-desc">Short words. Slow hostiles. Forgiving drills.</span>
+            <span class="diff-stats">INTEGRITY 120 · SCORE x1.0</span>
+          </button>
+          <button class="diff-btn" data-diff="soldier">
+            <span class="diff-name">SOLDIER</span>
+            <span class="diff-tag">STANDARD DEPLOYMENT</span>
+            <span class="danger-bars"><i class="on"></i><i class="on"></i><i></i><i></i></span>
+            <span class="diff-desc">Standard word pool and enemy pressure.</span>
+            <span class="diff-stats">INTEGRITY 100 · SCORE x1.5</span>
+          </button>
+          <button class="diff-btn" data-diff="veteran">
+            <span class="diff-name">VETERAN</span>
+            <span class="diff-tag">FRONTLINE DUTY</span>
+            <span class="danger-bars"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span>
+            <span class="diff-desc">Long words. Fast advance. Little margin.</span>
+            <span class="diff-stats">INTEGRITY 85 · SCORE x2.0</span>
+          </button>
+          <button class="diff-btn" data-diff="nightmare">
+            <span class="diff-name">NIGHTMARE</span>
+            <span class="diff-tag">NO MERCY</span>
+            <span class="danger-bars"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span>
+            <span class="diff-desc">Everything at once. You will not survive.</span>
+            <span class="diff-stats">INTEGRITY 70 · SCORE x3.0</span>
+          </button>
+        </div>
+
+        <div class="menu-row">
+          <button id="btn-scores-menu" class="btn btn-ghost">HIGH SCORES</button>
+          <button id="btn-sound-menu" class="btn btn-ghost">SOUND: ON</button>
+        </div>
+
+        <p id="touch-hint" class="menu-foot hidden">TAP THE BATTLEFIELD TO SUMMON YOUR KEYBOARD</p>
+        <p class="menu-foot">DESKTOP KEYBOARD RECOMMENDED · <span id="menu-version">v1.0.0</span></p>
+      </div>
+    </section>
+
+    <!-- ===================== PAUSE SCREEN ===================== -->
+    <section id="screen-pause" class="screen hidden">
+      <div class="screen-inner pause-inner">
+        <h2 class="screen-title">OPERATION SUSPENDED</h2>
+        <p class="screen-sub">THE BATTLEFIELD WAITS</p>
+        <div class="pause-buttons">
+          <button id="btn-resume" class="btn btn-primary">RESUME</button>
+          <button id="btn-restart" class="btn">RESTART MISSION</button>
+          <button id="btn-quit" class="btn btn-ghost">ABANDON POST</button>
+          <button id="btn-sound-pause" class="btn btn-ghost">SOUND: ON</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== GAME OVER SCREEN ===================== -->
+    <section id="screen-gameover" class="screen hidden">
+      <div class="screen-inner go-inner">
+        <h2 class="screen-title danger">MISSION FAILED</h2>
+        <p class="screen-sub">YOUR POSITION WAS OVERRUN</p>
+
+        <div id="go-record" class="record-badge hidden">NEW HIGH SCORE</div>
+
+        <div class="go-stats">
+          <div class="go-cell"><span class="hud-label">SCORE</span><span id="go-score" class="hud-value hud-big">0</span></div>
+          <div class="go-cell"><span class="hud-label">WPM</span><span id="go-wpm" class="hud-value">0</span></div>
+          <div class="go-cell"><span class="hud-label">ACC</span><span id="go-acc" class="hud-value">0%</span></div>
+          <div class="go-cell"><span class="hud-label">WAVE</span><span id="go-wave" class="hud-value">00</span></div>
+          <div class="go-cell"><span class="hud-label">KILLS</span><span id="go-kills" class="hud-value">0</span></div>
+          <div class="go-cell"><span class="hud-label">STREAK</span><span id="go-streak" class="hud-value">0</span></div>
+          <div class="go-cell"><span class="hud-label">TIME</span><span id="go-time" class="hud-value">00:00</span></div>
+        </div>
+
+        <div id="go-save-area">
+          <p class="save-status">ENTER CALLSIGN TO LOG YOUR SCORE</p>
+          <div class="save-row">
+            <input id="go-name" maxlength="12" autocomplete="off" autocapitalize="characters"
+                   spellcheck="false" placeholder="SOLDIER" aria-label="Callsign">
+            <button id="btn-save-score" class="btn btn-primary">LOG SCORE</button>
+          </div>
+        </div>
+
+        <div id="go-table" class="mini-table"></div>
+
+        <div class="go-buttons">
+          <button id="btn-redeploy" class="btn btn-primary">RE-DEPLOY</button>
+          <button id="btn-gomenu" class="btn btn-ghost">MAIN MENU</button>
+          <button id="btn-goscores" class="btn btn-ghost">HIGH SCORES</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== HIGH SCORES SCREEN ===================== -->
+    <section id="screen-scores" class="screen hidden">
+      <div class="screen-inner scores-inner">
+        <h2 class="screen-title">HALL OF THE FALLEN</h2>
+        <p class="screen-sub">TOP 10 PER DIFFICULTY — STORED LOCALLY</p>
+
+        <div id="scores-tabs" class="tabs">
+          <button class="tab-btn" data-diff="recruit">RECRUIT</button>
+          <button class="tab-btn" data-diff="soldier">SOLDIER</button>
+          <button class="tab-btn" data-diff="veteran">VETERAN</button>
+          <button class="tab-btn" data-diff="nightmare">NIGHTMARE</button>
+        </div>
+
+        <div id="scores-table" class="scores-table"></div>
+
+        <div class="menu-row">
+          <button id="btn-scores-back" class="btn btn-primary">BACK</button>
+          <button id="btn-clear-scores" class="btn btn-ghost">WIPE RECORDS</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Portrait phones on touch devices -->
+    <div id="rotate-hint" aria-hidden="true">
+      <p>ROTATE YOUR DEVICE</p>
+      <p class="sub">THE BATTLEFIELD NEEDS A WIDE VIEW</p>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
